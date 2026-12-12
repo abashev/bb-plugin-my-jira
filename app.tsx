@@ -6,6 +6,8 @@ import type { AuthStatus as Status, BoardGroups, Scope, TicketPage, rpcContract 
 import type { Ticket } from "./jira";
 import { ISSUE_KEY, RANK, allIds, byBoard, byHierarchy, byStatus, catOf, matchesFilter, visibleKeys, type Group, type GroupHead, type HierarchyBy } from "./filters";
 import { DetailView, detailCache } from "./detail";
+import { ProjectLinks } from "./links";
+import { pendingSend } from "./send";
 import {
   BOARD_TEXT,
   ChipFilter,
@@ -305,6 +307,7 @@ const SHORTCUTS: [string, string][] = [
   ["[ / ]", "Previous / next ticket"],
   ["U", "Up to the open ticket's parent"],
   ["S", "Change the status of the selected ticket"],
+  ["A", "Send the selected ticket to an agent"],
   ["/", "Search"],
   ["Esc", "Close a menu, then the ticket, then clear search"],
   ["?", "Show or hide this list"],
@@ -535,6 +538,16 @@ function ListView({
         const pill = holder?.querySelector<HTMLButtonElement>('button[aria-label^="Status:"]');
         if (!pill) return;
         pill.click();
+        break;
+      }
+      case "a": {
+        const target = openKey ?? selected;
+        if (!target) return;
+        if (openKey) rootRef.current?.querySelector<HTMLButtonElement>("[data-pane] button[data-send]")?.click();
+        else {
+          pendingSend.key = target; // the pane sends as soon as it opens
+          openTicket(target);
+        }
         break;
       }
       case "u": {
@@ -828,5 +841,11 @@ export default definePluginApp((app) => {
     icon: "Columns2",
     path: "tickets",
     component: TicketsPage,
+  });
+  app.slots.settingsSection({
+    id: "project-links",
+    title: "Project links",
+    description: "Send to agent opens a new thread in the BB project linked to the ticket's Jira project.",
+    component: ProjectLinks,
   });
 });

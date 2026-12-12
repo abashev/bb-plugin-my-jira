@@ -49,6 +49,7 @@ import {
   type RawTransition,
 } from "./jira";
 import { ISSUE_KEY } from "./filters";
+import { PROJECT_KEY, buildPrompt, linkRows, projectKeyOf, readLinks, sendTargets, toProjects, withLink, type BbProject, type Links } from "./agent";
 import { version } from "./package.json";
 
 const siteSchema = z.object({ cloudId: z.string(), url: z.string(), name: z.string() });
@@ -71,6 +72,9 @@ const boardGroupsSchema = z.object({
 });
 export type BoardGroups = z.infer<typeof boardGroupsSchema>;
 export type Scope = "open" | "done";
+const bbProjectSchema = z.object({ bbProjectId: z.string(), name: z.string() });
+const bbProjectIdSchema = z.string().min(1).max(200);
+const projectKeySchema = z.string().regex(PROJECT_KEY, "Expected a Jira project key like PROJ").max(30);
 
 export const rpcContract = defineRpcContract({
   auth_status: { input: z.null(), output: statusSchema },
@@ -103,10 +107,45 @@ export const rpcContract = defineRpcContract({
     input: z.object({ key: issueKeySchema, accountId: z.string().regex(/^[\w:-]{1,128}$/).nullable() }).strict(),
     output: z.null(),
   },
+  /** Every BB project with the current site's Jira projects linked to it. */
+  links_list: {
+    input: z.null(),
+    output: z.object({
+      site: siteSchema,
+      rows: z.array(bbProjectSchema.extend({ jiraProjectKeys: z.array(z.string()) })),
+    }),
+  },
+  /** Replace one BB project's links on the current site; an empty list unlinks it. */
+  link_set: {
+    input: z.object({ bbProjectId: bbProjectIdSchema, jiraProjectKeys: z.array(projectKeySchema).max(50) }).strict(),
+    output: z.null(),
+  },
+  /** Add one Jira project to a BB project's links on the current site (Send to agent's "Link"). */
+  link_add: {
+    input: z.object({ bbProjectId: bbProjectIdSchema, jiraProjectKey: projectKeySchema }).strict(),
+    output: z.null(),
+  },
+  /** Jira projects on the current site whose key or name matches, for the link picker. */
+  jira_projects: {
+    input: z.object({ query: z.string().max(100) }).strict(),
+    output: z.object({ projects: z.array(z.object({ key: z.string(), name: z.string() })) }),
+  },
+  /** Send to agent: the first message for a ticket, and the BB projects it can start in. */
+  agent_prompt: {
+    input: z.object({ key: issueKeySchema }).strict(),
+    output: z.object({
+      prompt: z.string(),
+      jiraProjectKey: z.string(),
+      linked: z.array(bbProjectSchema),
+      others: z.array(bbProjectSchema),
+    }),
+  },
 });
 
 /** Realtime channel app.tsx listens on: connect/disconnect happened. */
 export const AUTH_CHANGED = "auth-changed";
+/** Realtime channel: a BB project's Jira links changed (Settings, or Send to agent's "Link"). */
+export const LINKS_CHANGED = "links-changed";
 
 const JQL: Record<Scope, string> = {
   open: "assignee = currentUser() AND statusCategory != Done ORDER BY updated DESC",
@@ -442,6 +481,54 @@ export default async function plugin(bb: BbPluginApi) {
     return raws.map((raw) => toTicket(raw, site.url, ancestorsOf(g, raw.key)));
   }
 
+  async function loadDetail(key: string) {
+    const site = await connectedSite();
+    const [issueResult, comments] = await Promise.all([
+      op(["getJiraIssue"], { cloudId: site.cloudId, issueIdOrKey: key, fields: DETAIL_FIELDS, responseContentFormat: "markdown", view: "full" }),
+      // shortcut: first 50 comments only.
+      op(["listJiraIssueComments"], { cloudId: site.cloudId, issueIdOrKey: key, maxResults: 50 }).then(toComments, (e) => {
+        bb.log.warn(`comments for ${key}: ${(e as Error).message}`);
+        return [];
+      }),
+    ]);
+    const raw = rawIssues(issueResult)[0] ?? (issueResult as { key?: string; fields?: object });
+    if (!raw?.key || !raw.fields) throw refuse("not_found", `${key} was not found`);
+    const issue = raw;
+    const [, children] = await Promise.all([
+      withAncestry(site, [issue]),
+      // Anything can have children: an initiative's epics, an epic's issues, a task's subtasks.
+      // shortcut: first 100 children only.
+      search(site, { jql: `parent = ${key} ORDER BY updated DESC`, fields: FIELDS, maxResults: 100 }).then((r) => withAncestry(site, rawIssues(r))),
+    ]);
+    const format = (issueResult as { appliedContentFormat?: string }).appliedContentFormat;
+    return toDetail(issue, site.url, { format, ancestors: ancestorsOf(graph, key), children, comments });
+  }
+
+  // Links belong to one Jira site: project keys repeat across sites. Disconnect keeps them; they are
+  // local preferences, not credentials.
+  const linksKey = (site: Site) => `links:${site.cloudId}`;
+  const readSiteLinks = async (site: Site): Promise<Links> => readLinks(await bb.storage.kv.get(linksKey(site)));
+  let linkWrite: Promise<unknown> = Promise.resolve();
+
+  /** Change one BB project's links on the current site. */
+  async function updateLinks(bbProjectId: string, keys: (current: string[]) => string[]): Promise<void> {
+    const site = await connectedSite();
+    // The id crosses the wire from the page: only a project bb knows may be linked.
+    if (!(await bbProjects()).some((p) => p.bbProjectId === bbProjectId)) throw refuse("not_found", "That BB project no longer exists.");
+    // One write at a time: quick toggles in Settings would otherwise read the same old map and lose one.
+    const write = linkWrite.then(async () => {
+      const links = await readSiteLinks(site);
+      await bb.storage.kv.set(linksKey(site), withLink(links, bbProjectId, keys(links[bbProjectId] ?? [])));
+    });
+    linkWrite = write.catch(() => undefined);
+    await write;
+    bb.realtime.publish(LINKS_CHANGED, null);
+  }
+
+  async function bbProjects(): Promise<BbProject[]> {
+    return (await bb.sdk.projects.list()).map((p) => ({ bbProjectId: p.id, name: p.name }));
+  }
+
   bb.http.route("GET", "/oauth/callback", async (c) => {
     const { code, state, error, error_description: errorDescription } = c.req.query();
     if (error) return htmlPage("Jira connection cancelled", errorDescription ?? error, 400);
@@ -529,28 +616,7 @@ export default async function plugin(bb: BbPluginApi) {
       const items = await withAncestry(site, rawIssues(result));
       return { items, ...searchPage(result), fetchedAt: new Date().toISOString() };
     },
-    ticket_detail: async ({ key }) => {
-      const site = await connectedSite();
-      const [issueResult, comments] = await Promise.all([
-        op(["getJiraIssue"], { cloudId: site.cloudId, issueIdOrKey: key, fields: DETAIL_FIELDS, responseContentFormat: "markdown", view: "full" }),
-        // shortcut: first 50 comments only.
-        op(["listJiraIssueComments"], { cloudId: site.cloudId, issueIdOrKey: key, maxResults: 50 }).then(toComments, (e) => {
-          bb.log.warn(`comments for ${key}: ${(e as Error).message}`);
-          return [];
-        }),
-      ]);
-      const raw = rawIssues(issueResult)[0] ?? (issueResult as { key?: string; fields?: object });
-      if (!raw?.key || !raw.fields) throw refuse("not_found", `${key} was not found`);
-      const issue = raw;
-      const [, children] = await Promise.all([
-        withAncestry(site, [issue]),
-        // Anything can have children: an initiative's epics, an epic's issues, a task's subtasks.
-        // shortcut: first 100 children only.
-        search(site, { jql: `parent = ${key} ORDER BY updated DESC`, fields: FIELDS, maxResults: 100 }).then((r) => withAncestry(site, rawIssues(r))),
-      ]);
-      const format = (issueResult as { appliedContentFormat?: string }).appliedContentFormat;
-      return toDetail(issue, site.url, { format, ancestors: ancestorsOf(graph, key), children, comments });
-    },
+    ticket_detail: ({ key }) => loadDetail(key),
     board_groups: async ({ keys }) => {
       const site = await connectedSite();
       const cacheKey = [...keys].sort().join(",");
@@ -615,6 +681,33 @@ export default async function plugin(bb: BbPluginApi) {
       const site = await connectedSite();
       await op(["editJiraIssue"], { cloudId: site.cloudId, issueIdOrKey: key, fields: { assignee: accountId } }, "write");
       return null;
+    },
+    links_list: async () => {
+      const site = await connectedSite();
+      const [projects, links] = await Promise.all([bbProjects(), readSiteLinks(site)]);
+      return { site, rows: linkRows(projects, links) };
+    },
+    link_set: async ({ bbProjectId, jiraProjectKeys }) => {
+      await updateLinks(bbProjectId, () => jiraProjectKeys);
+      return null;
+    },
+    link_add: async ({ bbProjectId, jiraProjectKey }) => {
+      await updateLinks(bbProjectId, (current) => [...current, jiraProjectKey]);
+      return null;
+    },
+    jira_projects: async ({ query }) => {
+      const site = await connectedSite();
+      const q = query.trim();
+      // v2 runs this through executeRead; `query` matches key or name, and the default action (view)
+      // lists every project you can see, not only those you can create issues in.
+      const result = await op(["listJiraProjects"], { cloudId: site.cloudId, ...(q ? { query: q } : {}), maxResults: 50 });
+      return { projects: toProjects(result) };
+    },
+    agent_prompt: async ({ key }) => {
+      const site = await connectedSite();
+      const [detail, projects, links] = await Promise.all([loadDetail(key), bbProjects(), readSiteLinks(site)]);
+      const jiraProjectKey = projectKeyOf(detail.key);
+      return { prompt: buildPrompt(detail), jiraProjectKey, ...sendTargets(projects, links, jiraProjectKey) };
     },
   });
 }

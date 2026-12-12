@@ -29,6 +29,9 @@
     "filters.ts",
     "detail.tsx",
     "app.tsx",
+    "agent.ts",
+    "send.tsx",
+    "links.tsx",
     "components",
     "lib"
   ]

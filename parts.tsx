@@ -37,7 +37,7 @@ const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)"
 export const overlays = { open: 0 };
 
 /** While `open`, count as an open overlay and close on Escape. */
-function useOverlay(open: boolean, setOpen: (open: boolean) => void) {
+export function useOverlay(open: boolean, setOpen: (open: boolean) => void) {
   useEffect(() => {
     if (!open) return;
     overlays.open += 1;

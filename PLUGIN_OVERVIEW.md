@@ -25,9 +25,16 @@
   issues, a task's subtasks).
 - Click a status pill to move the ticket through your workflow.
 - Click the assignee to assign, reassign or unassign the ticket.
+- **Send to agent** (or A) opens BB's New thread screen in the BB project
+  linked to the ticket's Jira project, with the ticket's link, facts,
+  description and comments in the composer. Model, profile, machine and
+  worktree are chosen there as for any thread. If no project is linked yet,
+  pick one in the same step and link it.
+- **Project links** in Settings: link each BB project to the Jira projects
+  whose tickets it works on, per Jira site.
 - **Keyboard** (when the panel has focus): J/K or arrows to move, Enter to
   open, [ and ] for previous/next, U for the parent, S to change status,
-  / to search, Esc to close, ? for the list.
+  A to send to an agent, / to search, Esc to close, ? for the list.
 - Calm colour that means something: issue types in Jira's colours, status as
   a ring glyph, every priority coloured. Light and dark themes.
 - **Create ticket** opens your Jira boards in the browser; every ticket and

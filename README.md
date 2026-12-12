@@ -10,7 +10,7 @@ https://github.com/user-attachments/assets/8cf74bd1-b91e-4c04-9c8e-295c257c0519
 
 
 ```
-bb plugin install git:https://github.com/ahsan7162/bb-plugin-my-jira.git@^0.5.0
+bb plugin install git:https://github.com/ahsan7162/bb-plugin-my-jira.git@^0.6.0
 ```
 
 Or install **Jira Board** from bb's plugin store. Click **Connect Jira** and sign in with Atlassian
@@ -46,9 +46,15 @@ in the browser; there is nothing to configure. See [Requirements](#requirements)
 - **Change statuses in place.** Click a status to see the moves your workflow allows.
 - **Assign or reassign.** In an open ticket, click the assignee to search the people Jira lets you
   assign it to, or unassign it.
+- **Send to agent.** In an open ticket, **Send to agent** (or A) opens bb's New thread screen in the
+  bb project linked to the ticket's Jira project, with the ticket's link, facts, description and
+  comments already in the composer. Pick the model, profile and worktree there as for any thread.
+  No project linked yet? Pick one in the same step and tick **Link** to remember it.
+- **Project links.** In Settings, under Jira Board, link each bb project to the Jira projects whose
+  tickets it works on. Links belong to the Jira site you are on.
 - **Create in Jira.** **Create ticket** opens your Jira boards in the browser.
 - **Move by keyboard.** J / K to move, Enter to open, [ and ] for previous / next, U for the
-  parent, S to change status, / to search, ? for the list.
+  parent, S to change status, A to send to an agent, / to search, ? for the list.
 - **Any Jira Cloud site.** If your account grants several, the site name becomes a menu to switch.
 
 ## Requirements
@@ -77,11 +83,13 @@ npm test && npm run typecheck
 ```
 
 - `server.ts`: OAuth (`auth_start`, `/oauth/callback`, token refresh), site switching, and the
-  RPCs for tickets, a ticket's detail, boards, status changes and assignment.
+  RPCs for tickets, a ticket's detail, boards, status changes, assignment, project links and
+  Send to agent's prompt.
 - `jira.ts`: pure helpers that read Atlassian's replies; `filters.ts`: the list's rules (filters,
-  priorities, groupings). Both are covered by `jira.test.ts`.
-- `app.tsx` (the list), `detail.tsx` (one ticket), `parts.tsx` (shared pieces; the design system
-  is in `MASTER.md`).
+  priorities, groupings). Both are covered by `jira.test.ts`. `agent.ts`: the Send to agent prompt
+  and project links, covered by `agent.test.ts`.
+- `app.tsx` (the list), `detail.tsx` (one ticket), `send.tsx` (Send to agent), `links.tsx` (the
+  Project links settings), `parts.tsx` (shared pieces; the design system is in `MASTER.md`).
 - `repo.test.ts` keeps media and files over 1 MB out of every branch and tag, because bb clones
   the whole repository on install. Put README images in as GitHub attachments, never in git.
 

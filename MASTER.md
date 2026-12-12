@@ -116,6 +116,8 @@ menus `shadow-lg shadow-black/10`.
 ## Components
 Ring, PriorityMark / PriorityCue, TypeChip, Crumb / Lineage, NodeTitle, Seg (neutral segmented control),
 ChipFilter (quiet chips + menu), useMenu (Type, Group by and chip menus), Row (inbox ticket row), Section (plain
-collapsible heading), StatusPill + MenuPanel (status change, full or ring-only), Empty, Problem, Warning, Tiles
-(skeleton), Kbd. Every interactive one has hover, focus-visible ring, active and disabled states and a
+collapsible heading), StatusPill + MenuPanel (status change, full or ring-only), Send to agent (outline button with
+the Bot icon beside Open in Jira; its project picker is an inline panel under the header, like the status and assignee
+panels), Empty, Problem, Warning, Tiles (skeleton), Kbd. Project links live in bb Settings and use bb's own
+settings-section primitives (`components/ui/settings-section.tsx`), not this panel's look. Every interactive one has hover, focus-visible ring, active and disabled states and a
 pointer cursor.

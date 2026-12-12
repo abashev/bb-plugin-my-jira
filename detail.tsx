@@ -22,6 +22,7 @@ import {
   type Rpc,
 } from "./parts";
 import { catOf, nestSubtasks } from "./filters";
+import { useSendToAgent } from "./send";
 import { Button } from "@/components/ui/button";
 import { Icon } from "@/components/ui/icon";
 
@@ -61,7 +62,9 @@ export interface Position {
   total: number;
 }
 
-function Loaded({ rpc, d, onOpen, onChanged }: { rpc: Rpc; d: TicketDetail; onOpen: Open; onChanged: () => void }) {
+type Send = ReturnType<typeof useSendToAgent>;
+
+function Loaded({ rpc, d, send, onOpen, onChanged }: { rpc: Rpc; d: TicketDetail; send: Send; onOpen: Open; onChanged: () => void }) {
   const { pill, panel } = useStatusChanger(rpc, d, onChanged);
   const assignee = useAssigneeChanger(rpc, d, onChanged);
   return (
@@ -86,13 +89,17 @@ function Loaded({ rpc, d, onOpen, onChanged }: { rpc: Rpc; d: TicketDetail; onOp
         <div className="flex flex-wrap items-center gap-3 text-xs">
           {pill}
           <PriorityMark priority={d.priority} />
-          <UrlLink
-            href={d.url}
-            className="ml-auto inline-flex items-center gap-1 rounded-full px-2 py-1 text-muted-foreground transition-colors duration-[120ms] hover:bg-muted hover:text-foreground"
-          >
-            Open in Jira <Icon name="ExternalLink" className="size-3" aria-hidden />
-          </UrlLink>
+          <span className="ml-auto inline-flex items-center gap-1">
+            {send.button}
+            <UrlLink
+              href={d.url}
+              className="inline-flex items-center gap-1 rounded-full px-2 py-1 text-muted-foreground transition-colors duration-[120ms] hover:bg-muted hover:text-foreground"
+            >
+              Open in Jira <Icon name="ExternalLink" className="size-3" aria-hidden />
+            </UrlLink>
+          </span>
         </div>
+        {send.panel}
         {panel}
         {assignee.panel}
         <dl className="grid grid-cols-2 gap-x-6 gap-y-4 border-t border-border/70 pt-4 @lg:grid-cols-3">
@@ -210,6 +217,8 @@ export function DetailView({
     };
   }, [rpc, issueKey, version]);
   const parent = detail?.ancestors[0];
+  // Here, not in Loaded: Send only needs the key, so A from the list starts before the ticket has loaded.
+  const send = useSendToAgent(rpc, issueKey);
 
   return (
     <div data-pane className="space-y-6">
@@ -239,7 +248,7 @@ export function DetailView({
         </span>
       </div>
       {error ? <Problem>{error}</Problem> : null}
-      {detail ? <Loaded rpc={rpc} d={detail} onOpen={onOpen} onChanged={onChanged} /> : error ? null : <Tiles rows={4} />}
+      {detail ? <Loaded rpc={rpc} d={detail} send={send} onOpen={onOpen} onChanged={onChanged} /> : error ? null : <Tiles rows={4} />}
     </div>
   );
 }
