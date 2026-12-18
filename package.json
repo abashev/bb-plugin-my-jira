@@ -1,5 +1,5 @@
 {
-  "name": "bb-plugin-my-jira",
+  "name": "bb-plugin-my-jira-aa",
   "version": "0.6.0",
   "type": "module",
   "engines": {
@@ -7,13 +7,16 @@
     "bbPluginSdk": ">=0.6.216"
   },
   "bb": {
-    "name": "Jira Board",
+    "name": "Jira Board [AA]",
     "description": "Your Jira tickets, open and done: filter by status and type, search, group by status, initiative or epic, or board, and open a ticket beside the list. Change statuses and assignees in place, send a ticket to an agent in the BB project linked to its Jira project, move with the keyboard. Sign in with Atlassian in the browser and pick your site if you have several; nothing to set up.",
     "branding": {
       "icon": "Columns2"
     },
     "server": "./server.ts",
     "app": "./app.tsx"
+  },
+  "bbMarketplace": {
+    "category": "tasks-and-workflows"
   },
   "dependencies": {
     "@radix-ui/react-slot": "^1.3.0",
@@ -38,11 +41,14 @@
     "typecheck": "tsc"
   },
   "keywords": [
-    "bb-plugin"
+    "bb-plugin",
+    "jira",
+    "atlassian",
+    "tickets"
   ],
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/ahsan7162/bb-plugin-my-jira.git"
+    "url": "git+https://github.com/abashev/bb-plugin-my-jira-aa.git"
   }
 }

@@ -1,7 +1,10 @@
-# Jira Board for bb
+# Jira Board [AA] for bb
 
 The Jira tickets assigned to you, in a calm list you can filter, group and work through without
 leaving [bb](https://getbb.app).
+
+A fork of Muhammad Ahsan's [Jira Board](https://github.com/ahsan7162/bb-plugin-my-jira) (MIT),
+starting from 0.5.0. See [How this fork differs](#how-this-fork-differs).
 
 
 
@@ -10,10 +13,10 @@ https://github.com/user-attachments/assets/8cf74bd1-b91e-4c04-9c8e-295c257c0519
 
 
 ```
-bb plugin install git:https://github.com/ahsan7162/bb-plugin-my-jira.git@^0.6.0
+bb plugin install git:https://github.com/abashev/bb-plugin-my-jira-aa.git@^0.6.0
 ```
 
-Or install **Jira Board** from bb's plugin store. Click **Connect Jira** and sign in with Atlassian
+Or install **Jira Board [AA]** from bb's plugin store. Click **Connect Jira** and sign in with Atlassian
 in the browser; there is nothing to configure. See [Requirements](#requirements).
 
 <img width="3200" height="2000" alt="01-list" src="https://github.com/user-attachments/assets/1a6a1c2f-abd9-4249-8b72-0194961073e6" />
@@ -31,6 +34,21 @@ in the browser; there is nothing to configure. See [Requirements](#requirements)
 
 
 
+
+## How this fork differs
+
+- **Send to agent.** A ticket's **Send to agent** button (or A) opens bb's New thread screen in the
+  bb project linked to the ticket's Jira project, with the ticket's link, facts, description,
+  children and comments in the composer (up to 20,000 characters).
+- **Project links.** A Settings section that links bb projects to Jira projects, per Jira site.
+  Send to agent offers to link one when the ticket's project has none yet.
+- **Its own id.** Plugin id `my-jira-aa`, so it does not share the Jira connection or project
+  links with the original: click **Connect Jira** again. Running both gives two **My Tickets**
+  pages; disable the original with `bb plugin disable my-jira`.
+- Needs bb 0.51 or newer. The approach to Send to agent follows
+  [Willhong/bb-plugin-jira](https://github.com/Willhong/bb-plugin-jira) (MIT).
+- [GitHub PR Dashboard [AA]](https://github.com/abashev/bb-github-pr-dashboard-aa) opens Jira keys
+  here.
 
 ## What you get
 

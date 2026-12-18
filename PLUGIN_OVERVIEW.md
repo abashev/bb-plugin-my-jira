@@ -1,3 +1,10 @@
+## A fork of Jira Board
+
+Jira Board [AA] is a fork of Muhammad Ahsan's [Jira Board](https://github.com/ahsan7162/bb-plugin-my-jira) 0.5.0. What differs:
+
+- **Send to agent** on a ticket, and **Project links** that tie BB projects to Jira projects (both below).
+- Its own id, `my-jira-aa`, so the Jira connection and settings are not shared: click **Connect Jira** again. Disable the original, or you get two My Tickets pages.
+
 ## What you get
 
 - **Open** and **Done** tabs: everything assigned to you, 50 per page with
