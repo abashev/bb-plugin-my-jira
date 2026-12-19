@@ -50,6 +50,8 @@ in the browser; there is nothing to configure. See [Requirements](#requirements)
 - [GitHub PR Dashboard [AA]](https://github.com/abashev/bb-github-pr-dashboard-aa) opens Jira keys
   here.
 
+![A ticket open beside the list, with its status, priority, Send to agent and Open in Jira](docs/ticket.png)
+
 ## What you get
 
 - **Your tickets in one tab.** A **My Tickets** page in the bb rail with **Open** and **Done**,

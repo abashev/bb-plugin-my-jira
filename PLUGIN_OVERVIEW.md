@@ -5,6 +5,8 @@ Jira Board [AA] is a fork of Muhammad Ahsan's [Jira Board](https://github.com/ah
 - **Send to agent** on a ticket, and **Project links** that tie BB projects to Jira projects (both below).
 - Its own id, `my-jira-aa`, so the Jira connection and settings are not shared: click **Connect Jira** again. Disable the original, or you get two My Tickets pages.
 
+![A ticket open beside the list, with its status, priority, Send to agent and Open in Jira](https://raw.githubusercontent.com/abashev/bb-plugin-my-jira-aa/main/docs/ticket.png)
+
 ## What you get
 
 - **Open** and **Done** tabs: everything assigned to you, 50 per page with
@@ -48,6 +50,8 @@ Jira Board [AA] is a fork of Muhammad Ahsan's [Jira Board](https://github.com/ah
   board links to Jira.
 - **Any Jira Cloud site**: if your account grants several, the site name at
   the top becomes a menu to switch between them.
+
+![My Tickets: open tickets grouped by status, with status and type filters, search and Create ticket](https://raw.githubusercontent.com/abashev/bb-plugin-my-jira-aa/main/docs/list.png)
 
 ## How it works
 
